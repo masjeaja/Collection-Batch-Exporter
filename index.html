@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch Collection Exporter</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Poppins:wght@400;600;700;800&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #111111;
+    --surface: #1e1e1e;
+    --surface2: #2a2a2a;
+    --surface3: #3a3a3a;
+    --border: #3a3a3a;
+    --border2: #4a4a4a;
+    --accent: #A0D585;
+    --accent3: #f0f0f0;
+    --green: #A0D585;
+    --red: #A0D585;
+    --orange: #FFA95A;
+    --text: #f0f0f0;
+    --muted: #888888;
+    --bl-bg: #111111;
+    --bl-panel: #1e1e1e;
+    --bl-header: #3a3a3a;
+    --bl-active: #3a3a3a;
+    --bl-check: #A0D585;
+    --bl-text: #f0f0f0;
+    --bl-muted: #888888;
+    --bl-border: #0d0d0d;
+    --bl-highlight: #A0D585;
+  }
+  body.light-mode {
+    --bg: #f0f0f0;
+    --surface: #e0e0e0;
+    --surface2: #d0d0d0;
+    --surface3: #c0c0c0;
+    --border: #c0c0c0;
+    --border2: #aaaaaa;
+    --accent: #2F6B3F;
+    --accent3: #111111;
+    --orange: #E8853A;
+    --text: #111111;
+    --muted: #555555;
+    --bl-bg: #e0e0e0;
+    --bl-panel: #d0d0d0;
+    --bl-header: #c0c0c0;
+    --bl-active: #2F6B3F;
+    --bl-check: #2F6B3F;
+    --bl-text: #111111;
+    --bl-muted: #555555;
+    --bl-border: #c0c0c0;
+    --bl-highlight: #2F6B3F;
+  }
+  body.light-mode::before { opacity:0.08; }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Poppins',sans-serif; min-height:100vh; overflow-x:hidden; transition:background .3s, color .3s; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image: linear-gradient(var(--border) 1px,transparent 1px), linear-gradient(90deg,var(--border) 1px,transparent 1px);
+    background-size:48px 48px; opacity:0.25; pointer-events:none; z-index:0;
+  }
+  .wrap { position:relative; z-index:1; max-width:960px; margin:0 auto; padding:60px 24px 100px; }
+
+  header { margin-bottom:56px; }
+  .tag { font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.18em; color:var(--accent); text-transform:uppercase; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .tag::before { content:''; width:28px; height:1px; background:var(--accent); }
+  .header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  h1 { font-family:'Syne',sans-serif; font-size:clamp(2.2rem,5.5vw,3.6rem); font-weight:800; line-height:1.05; letter-spacing:-.03em; }
+  h1 span { color:var(--accent); }
+  .je-badge { font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.12em; background:rgba(255,169,90,.1); border:1px solid rgba(255,169,90,.5); color:var(--orange); padding:6px 14px; border-radius:3px; white-space:nowrap; align-self:center; margin-top:0; }
+
+  .theme-toggle { display:flex; gap:6px; margin-top:0; }
+  .theme-btn { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; padding:7px 18px; border-radius:3px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:7px; }
+  .theme-btn:hover { color:var(--text); border-color:var(--border2); }
+  .theme-btn.active { background:rgba(160,213,133,.1); border-color:rgba(160,213,133,.4); color:var(--accent); }
+  .theme-btn .tb-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .theme-btn.dark-btn .tb-dot { background:#111214; border:1px solid #2d4263; }
+  .theme-btn.light-btn .tb-dot { background:#ecdbba; border:1px solid #b89e6e; }
+  body.light-mode .theme-btn.dark-btn { background:var(--surface); color:var(--muted); border-color:var(--border); }
+  body.light-mode .theme-btn.light-btn { background:rgba(47,107,63,.1); border-color:rgba(47,107,63,.4); color:var(--accent); }
+
+  .nav { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:48px; flex-wrap:wrap; }
+  .nav-btn { font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; padding:10px 16px; background:none; border:none; border-bottom:2px solid transparent; color:var(--muted); cursor:pointer; transition:color .2s,border-color .2s; margin-bottom:-1px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .nav-btn:hover { color:var(--text); }
+  .nav-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .section { display:none; }
+  .section.active { display:block; animation:fadeUp .35s ease forwards; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  .section-label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:24px 28px; margin-bottom:12px; transition:border-color .2s; }
+  .card:hover { border-color:var(--border2); }
+  .card-header { display:flex; align-items:flex-start; gap:16px; margin-bottom:10px; }
+  .step-num { font-family:'Space Mono',monospace; font-size:11px; color:var(--orange); background:rgba(255,169,90,.1); border:1px solid rgba(255,169,90,.3); padding:4px 10px; border-radius:2px; white-space:nowrap; margin-top:3px; }
+  .card h3 { font-size:1rem; font-weight:600; margin-bottom:6px; }
+  .card p { color:var(--muted); font-size:.88rem; line-height:1.75; font-weight:400; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+  @media(max-width:600px){ .grid2{ grid-template-columns:1fr; } }
+  .feat-card { background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:20px; transition:border-color .2s,background .2s; }
+  .feat-card:hover { border-color:var(--border2); background:var(--surface2); }
+  .feat-icon { font-size:22px; margin-bottom:10px; }
+  .feat-card h4 { font-size:.93rem; font-weight:600; margin-bottom:6px; }
+  .feat-card p { font-size:.82rem; color:var(--muted); line-height:1.65; font-weight:400; }
+
+  kbd { font-family:'Space Mono',monospace; font-size:12px; background:var(--surface2); border:1px solid var(--border); border-bottom:2px solid var(--border); padding:3px 9px; border-radius:3px; color:var(--accent3); }
+  code { font-family:'Space Mono',monospace; font-size:.82em; color:var(--accent3); background:rgba(255,255,255,.06); padding:1px 6px; border-radius:2px; }
+  body.light-mode code { background:rgba(0,0,0,.07); }
+
+  .accordion { margin-bottom:8px; border:1px solid var(--border); border-radius:4px; overflow:hidden; }
+  .accordion-btn { width:100%; background:var(--surface); border:none; padding:17px 22px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-family:'Poppins',sans-serif; font-size:.92rem; font-weight:600; color:var(--text); text-align:left; transition:background .2s; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .accordion-btn:hover { background:var(--surface2); }
+  .accordion-chevron { font-size:11px; color:var(--muted); transition:transform .25s; flex-shrink:0; }
+  .accordion.open .accordion-chevron { transform:rotate(180deg); }
+  .accordion-body { max-height:0; overflow:hidden; transition:max-height .3s ease,padding .3s; background:var(--surface2); font-size:.87rem; color:var(--muted); line-height:1.75; font-weight:400; }
+  .accordion.open .accordion-body { max-height:600px; padding:16px 22px 20px; }
+
+  /* Blender simulator */
+  .bl-sidebar { background:var(--bl-bg); border:1px solid #0a0a0c; border-radius:3px; overflow:hidden; font-family:'Space Mono',monospace; box-shadow:0 8px 32px rgba(0,0,0,.5); user-select:none; }
+  .bl-inner { display:flex; position:relative; min-height:360px; }
+  .bl-content { flex:1; padding:5px; overflow:hidden; }
+  .bl-tab-col { display:flex; flex-direction:column; background:var(--bl-panel); border-left:1px solid var(--bl-border); width:22px; }
+  .bl-tab-btn { writing-mode:vertical-rl; text-orientation:mixed; transform:rotate(180deg); font-size:9px; letter-spacing:.12em; text-transform:uppercase; padding:10px 4px; cursor:pointer; color:var(--bl-muted); background:none; border:none; transition:color .15s,background .15s; font-family:'Space Mono',monospace; border-bottom:1px solid var(--bl-border); white-space:nowrap; overflow:hidden; }
+  .bl-tab-btn:hover { color:var(--bl-text); background:rgba(255,255,255,.05); }
+  .bl-tab-btn.active { color:var(--bl-text); background:var(--bl-bg); }
+
+  .bl-panel-block { margin-top:3px; border-top:1px solid var(--bl-border); }
+  .bl-panel-head { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; background:var(--bl-panel); font-size:11px; font-weight:700; color:var(--bl-text); letter-spacing:.04em; }
+  .bl-panel-body { padding:7px 8px; }
+  .bl-box { background:var(--bl-panel); border:1px solid var(--bl-border); border-radius:2px; padding:6px 8px; margin-bottom:4px; font-size:10px; color:var(--bl-text); }
+  .bl-field { flex:1; background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:2px; padding:3px 6px; font-size:10px; color:var(--bl-text); font-family:'Space Mono',monospace; }
+  .bl-btn { display:flex; align-items:center; justify-content:center; gap:6px; background:var(--bl-panel); border:1px solid var(--bl-border); padding:6px 10px; border-radius:2px; font-size:10px; color:var(--bl-text); cursor:default; font-family:'Space Mono',monospace; width:100%; margin-bottom:4px; transition:background .15s; }
+  .bl-btn:hover { background:var(--bl-header); }
+  .bl-btn.export-btn { background:var(--bl-header); border-color:var(--bl-border); font-weight:700; letter-spacing:.08em; font-size:11px; padding:10px; }
+
+  .sim-label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .dot-live { width:6px; height:6px; border-radius:50%; background:var(--orange); animation:pulse 2s infinite; flex-shrink:0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* Flow diagram */
+  .flow-wrap { background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:24px; margin-bottom:14px; }
+  .flow-row { display:flex; align-items:stretch; gap:0; margin-bottom:8px; flex-wrap:wrap; row-gap:8px; }
+  .flow-node { background:var(--surface2); border:1px solid var(--border2); border-radius:4px; padding:10px 14px; font-family:'Space Mono',monospace; font-size:11px; color:var(--text); text-align:center; min-width:110px; flex:1; }
+  .flow-node.active { border-color:var(--accent); color:var(--accent); background:rgba(160,213,133,.08); }
+  .flow-node.hidden { border-color:#333; color:#444; background:rgba(0,0,0,.3); opacity:.5; }
+  .flow-arrow { display:flex; align-items:center; padding:0 8px; color:var(--border2); font-size:16px; flex-shrink:0; }
+  .flow-arrow.accent { color:var(--accent); }
+  .flow-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+
+  /* Shortcut table */
+  .shortcut-table { width:100%; border-collapse:collapse; font-size:.87rem; }
+  .shortcut-table tr { border-bottom:1px solid var(--border); transition:background .15s; }
+  .shortcut-table tr:hover { background:var(--surface2); }
+  .shortcut-table tr:last-child { border-bottom:none; }
+  .shortcut-table td { padding:13px 20px; color:var(--muted); }
+  .shortcut-table td:first-child { width:160px; min-width:160px; white-space:nowrap; color:var(--text); }
+
+  /* Output tree */
+  .output-tree { background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:14px 18px; font-family:'Space Mono',monospace; font-size:12px; line-height:2; color:var(--muted); margin-bottom:12px; }
+  .output-tree .folder { color:var(--accent3); font-weight:700; }
+  .output-tree .file { color:var(--accent); }
+
+  footer { margin-top:80px; padding-top:24px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); flex-wrap:wrap; gap:8px; }
+  .dot-f { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--orange); margin-right:6px; animation:pulse 2s infinite; }
+
+  /* Status Panel Accordion */
+  .sp-acc { border-bottom:1px solid var(--border); }
+  .sp-acc-head { display:flex; align-items:center; gap:10px; padding:13px 16px; cursor:pointer; transition:background .15s; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .sp-acc-head:hover { background:rgba(255,255,255,.04); }
+  .sp-acc.open .sp-acc-head { background:rgba(160,213,133,.07); }
+  .sp-acc-icon { font-size:17px; flex-shrink:0; }
+  .sp-acc-title { flex:1; font-size:.88rem; font-weight:600; color:var(--muted); transition:color .15s; }
+  .sp-acc.open .sp-acc-title { color:var(--accent); }
+  .sp-acc-chevron { font-size:10px; color:var(--muted); transition:transform .25s; flex-shrink:0; }
+  .sp-acc.open .sp-acc-chevron { transform:rotate(180deg); color:var(--accent); }
+  .sp-acc-body { max-height:0; overflow:hidden; transition:max-height .3s ease, padding .3s; font-size:.78rem; color:var(--muted); line-height:1.7; padding:0 16px 0 43px; background:rgba(160,213,133,.04); }
+  .sp-acc.open .sp-acc-body { max-height:200px; padding:0 16px 14px 43px; }
+
+  @media(max-width:700px){
+    .panel-grid { grid-template-columns:1fr !important; }
+    .panel-col-sim { order:1; }
+    .panel-col-info { order:2; }
+  }
+
+  /* File Tree */
+  .tree-wrap { background:var(--surface); border:1px solid var(--border); border-radius:4px; overflow:hidden; margin-bottom:12px; }
+  .tree-header { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); padding:12px 16px; border-bottom:1px solid var(--border); background:var(--surface2); letter-spacing:.06em; }
+  .tree { padding:10px 8px; }
+  .tree-item { display:flex; align-items:center; gap:4px; padding:5px 8px; border-radius:3px; font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); transition:background .15px; }
+  .tree-item.clickable { cursor:pointer; }
+  .tree-item.clickable:hover { background:var(--surface2); color:var(--text); }
+  .tree-item.selected { background:rgba(160,213,133,.1); color:var(--text); }
+  .tree-indent { width:16px; flex-shrink:0; }
+  .tree-connector { width:20px; flex-shrink:0; color:var(--border2); }
+  .tree-icon { font-size:13px; flex-shrink:0; }
+  .tree-name { font-size:11px; }
+  .tree-name.zip { color:var(--accent); }
+  .tree-name.folder { color:var(--accent3); }
+  .tree-name.py { color:var(--orange); }
+  .tree-name.init { color:#a888f5; }
+  .tree-badge { font-size:9px; letter-spacing:.1em; padding:2px 7px; border-radius:2px; font-family:'Space Mono',monospace; margin-left:auto; flex-shrink:0; }
+  .badge-main   { background:rgba(160,213,133,.12); color:var(--accent); border:1px solid rgba(160,213,133,.3); }
+  .badge-module { background:rgba(255,255,255,.05); color:var(--muted); border:1px solid var(--border); }
+  .badge-focus  { background:rgba(160,213,133,.18); color:var(--accent); border:1px solid rgba(160,213,133,.5); font-weight:700; }
+  .file-detail-card { background:var(--surface); border:1px solid var(--accent3); border-radius:4px; padding:20px 24px; margin-bottom:12px; display:none; }
+  .file-detail-label { font-family:'Space Mono',monospace; font-size:10px; color:var(--accent3); letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px; }
+  .file-detail-card h3 { font-size:1rem; font-weight:600; margin-bottom:8px; }
+  .file-detail-card p { color:var(--muted); font-size:.87rem; line-height:1.75; font-weight:400; }
+
+  /* Format toggle buttons in panel */
+  .fmt-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-bottom:4px; }
+  .fmt-btn { display:flex; align-items:center; gap:5px; background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:2px; padding:4px 7px; font-size:9px; color:var(--bl-muted); font-family:'Space Mono',monospace; }
+  .fmt-btn.on { background:rgba(160,213,133,.12); border-color:rgba(160,213,133,.4); color:var(--bl-check); }
+  .fmt-check { width:10px; height:10px; border:1px solid var(--bl-border); border-radius:1px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:7px; }
+  .fmt-btn.on .fmt-check { background:var(--bl-check); border-color:var(--bl-check); color:var(--bl-bg); }
+
+  /* ── TUTORIAL ── */
+  .vt-wrap { position:relative; width:100%; min-height:520px; background:var(--surface); border:1px solid var(--border); border-radius:4px; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; }
+  .vt-wrap::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.13) 3px,rgba(0,0,0,.13) 4px); pointer-events:none; z-index:1; }
+  .vt-wrap::after { content:''; position:absolute; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-size:200px 200px; pointer-events:none; z-index:1; opacity:.5; }
+  .vt-grid-bg { position:absolute; inset:0; background-image:linear-gradient(rgba(160,213,133,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(160,213,133,.07) 1px,transparent 1px); background-size:60px 60px; z-index:0; }
+  .vt-glow { position:absolute; width:600px; height:300px; background:radial-gradient(ellipse at center,rgba(160,213,133,.18) 0%,transparent 70%); pointer-events:none; z-index:0; }
+  .vt-content { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 24px; width:100%; }
+  .vt-eyebrow { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.28em; text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:28px; }
+  .vt-eyebrow::before,.vt-eyebrow::after { content:''; width:36px; height:1px; background:var(--accent); opacity:.5; }
+  .vt-big { font-family:'Syne',sans-serif; font-size:clamp(2.2rem,6.5vw,4.5rem); font-weight:800; letter-spacing:-.04em; line-height:.95; color:var(--text); margin-bottom:10px; position:relative; }
+  .vt-big span { color:var(--accent); display:block; }
+  .vt-big::before,.vt-big::after { content:attr(data-text); position:absolute; top:0; left:50%; transform:translateX(-50%); width:100%; overflow:hidden; font-family:'Syne',sans-serif; font-size:inherit; font-weight:800; letter-spacing:-.04em; line-height:.95; text-align:center; pointer-events:none; opacity:0; animation:glitch-flicker 6s infinite; }
+  .vt-big::before { color:#A0D585; clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%); transform:translateX(calc(-50% + 3px)); animation-delay:0s; }
+  .vt-big::after { color:#00ccff; clip-path:polygon(0 55%,100% 55%,100% 75%,0 75%); transform:translateX(calc(-50% - 2px)); animation-delay:.08s; }
+  @keyframes glitch-flicker { 0%,89%,100%{opacity:0} 90%,91%{opacity:.7} 92%{opacity:0} 94%,95%{opacity:.5} 96%{opacity:0} }
+  .vt-sub { font-family:'Space Mono',monospace; font-size:.78rem; color:var(--muted); letter-spacing:.06em; margin-top:20px; margin-bottom:36px; max-width:400px; line-height:1.8; }
+  .vt-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:720px; }
+  @media(max-width:600px){ .vt-cards { grid-template-columns:1fr; } }
+  .vt-card { background:var(--surface2); border:1px solid var(--border); border-radius:4px; overflow:hidden; opacity:.55; filter:blur(.5px); transition:opacity .2s; }
+  .vt-card:hover { opacity:.7; }
+  .vt-thumb { width:100%; aspect-ratio:16/9; background:var(--surface3); display:flex; align-items:center; justify-content:center; font-size:22px; position:relative; overflow:hidden; }
+  .vt-thumb::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(135deg,transparent,transparent 8px,rgba(160,213,133,.06) 8px,rgba(160,213,133,.06) 9px); }
+  .vt-play { width:32px; height:32px; border:1.5px solid rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; color:rgba(255,255,255,.3); z-index:1; }
+  .vt-card-body { padding:10px 12px 12px; }
+  .vt-card-bar { height:7px; background:var(--surface3); border-radius:2px; margin-bottom:6px; }
+  .vt-card-bar.short { width:60%; }
+  .vt-card-bar2 { height:5px; background:var(--border); border-radius:2px; width:40%; }
+  .vt-cursor { display:inline-block; width:2px; height:1.1em; background:var(--accent); margin-left:4px; vertical-align:middle; animation:blink .9s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .vt-badge { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.18em; text-transform:uppercase; border:1px solid rgba(160,213,133,.4); color:var(--accent); padding:5px 14px; border-radius:2px; margin-top:28px; background:rgba(160,213,133,.07); animation:badge-pulse 3s ease-in-out infinite; }
+  @keyframes badge-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(160,213,133,0)} 50%{box-shadow:0 0 12px 2px rgba(160,213,133,.2)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tag">Blender Addon · Documentation</div>
+    <div class="header-row">
+      <div>
+        <h1>Batch Collection<br><span>Exporter</span></h1>
+        <div style="display:flex; align-items:center; gap:6px; margin-top:14px; flex-wrap:wrap;">
+          <div class="je-badge">JE ADD-ON · GUIDE</div>
+          <button class="theme-btn dark-btn active" id="theme-dark" onclick="setTheme('dark')">
+            <span class="tb-dot"></span>DARK
+          </button>
+          <button class="theme-btn light-btn" id="theme-light" onclick="setTheme('light')">
+            <span class="tb-dot"></span>LIGHT
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-tab="start">Quick Start</button>
+    <button class="nav-btn" data-tab="panel">Panel</button>
+    <button class="nav-btn" data-tab="flow">Export Flow</button>
+    <button class="nav-btn" data-tab="shortcut">Shortcut</button>
+    <button class="nav-btn" data-tab="structure">Addon Structure</button>
+    <button class="nav-btn" data-tab="videos">Tutorial</button>
+    <button class="nav-btn" data-tab="faq">FAQ</button>
+  </nav>
+
+  <!-- ══ TAB: QUICK START ══ -->
+  <div class="section active" id="tab-start">
+    <div class="section-label">Cara Menggunakan Batch Collection Exporter</div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">01</div>
+        <div>
+          <h3>Aktifkan Panel di Panel Visibility</h3>
+          <p>Tekan <kbd>N</kbd> → tab <kbd>JE</kbd> → buka <strong>Panel Visibility</strong>, centang <strong>Batch Collection Exporter</strong>. Panel muncul di bawahnya.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">02</div>
+        <div>
+          <h3>Pilih Format Export</h3>
+          <p>Di section <strong>Export Settings</strong>, centang format yang diinginkan — bisa pilih lebih dari satu sekaligus: <code>.OBJ</code>, <code>.FBX</code>, <code>.GLB</code>, atau <code>.BLEND</code>. Aktifkan <strong>Simplify Mode</strong> untuk meringankan scene saat export (subdivision 0, child particles 0, volume resolution 0).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">03</div>
+        <div>
+          <h3>Converter (Opsional)</h3>
+          <p>Jika scene memiliki objek bertipe <code>CURVE</code>, gunakan <strong>Select All Path</strong> untuk memilih semua curve sekaligus, lalu <strong>Convert to Mesh</strong> untuk mengubahnya menjadi mesh sebelum export.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">04</div>
+        <div>
+          <h3>Tambah Collection ke List</h3>
+          <p>Buka <strong>Collections to Export</strong> → klik <strong>Add</strong>. Pilih collection yang ingin diekspor. File duplikat otomatis dilewati. Klik tombol <code>−</code> untuk hapus satu item, atau <strong>Clear List</strong> untuk hapus semua.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">05</div>
+        <div>
+          <h3>Include Lighting (Khusus .BLEND)</h3>
+          <p>Jika format <code>.BLEND</code> diaktifkan, section <strong>Include Lighting (.blend)</strong> akan muncul. Pilih collection yang berisi lighting — collection ini akan ikut disertakan saat export ke format <code>.BLEND</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="step-num">06</div>
+        <div>
+          <h3>Set Output Path & Klik EXPORT</h3>
+          <p>Buka <strong>Output Path</strong> → pilih folder tujuan via file browser. Klik tombol <strong>EXPORT</strong> — addon akan mengekspor tiap collection ke format yang dipilih dan menyimpannya ke folder output.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px">
+      <div class="section-label">Fitur Utama</div>
+      <div class="grid2">
+        <div class="feat-card">
+          <div class="feat-icon">📦</div>
+          <h4>Multi-Format Export</h4>
+          <p>Export ke <code>.OBJ</code>, <code>.FBX</code>, <code>.GLB</code>, dan <code>.BLEND</code> sekaligus dalam satu klik — bisa aktifkan beberapa format bersamaan.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🗂</div>
+          <h4>Batch per Collection</h4>
+          <p>Tiap collection dieksport secara terpisah sebagai file tersendiri — output rapi dan terorganisir per nama collection.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🔧</div>
+          <h4>Converter Built-in</h4>
+          <p>Select All Path memilih semua curve di scene sekaligus, lalu Convert to Mesh mengubahnya ke mesh — siap export tanpa langkah manual.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">💡</div>
+          <h4>Include Lighting (.blend)</h4>
+          <p>Saat export ke format <code>.BLEND</code>, pilih lighting collection yang akan ikut disertakan — berguna untuk distribusi aset dengan lighting siap pakai.</p>
+        </div>
+      </div>
+      <div class="feat-card" style="margin-top:12px;">
+        <div class="feat-icon">⚡</div>
+        <h4 style="margin-bottom:14px;">Simplify Mode</h4>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div style="background:rgba(160,213,133,.07); border:1px solid rgba(160,213,133,.3); border-radius:3px; padding:12px 14px;">
+            <div style="display:flex; align-items:center; gap:7px; margin-bottom:10px;">
+              <div style="width:10px; height:10px; border-radius:2px; background:var(--accent); flex-shrink:0;"></div>
+              <span style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--accent); letter-spacing:.1em;">ON</span>
+            </div>
+            <div style="font-size:.8rem; color:var(--muted); line-height:1.7;">
+              Subdivision di-set <code>0</code><br>
+              Hasil export <strong style="color:var(--text);">low-poly</strong><br>
+              Scene lebih ringan
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:3px; padding:12px 14px;">
+            <div style="display:flex; align-items:center; gap:7px; margin-bottom:10px;">
+              <div style="width:10px; height:10px; border-radius:2px; background:var(--muted); flex-shrink:0;"></div>
+              <span style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.1em;">OFF</span>
+            </div>
+            <div style="font-size:.8rem; color:var(--muted); line-height:1.7;">
+              Subdivision ter-apply penuh<br>
+              Hasil export <strong style="color:var(--text);">high-poly</strong><br>
+              Vertex jauh lebih banyak
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: PANEL ══ -->
+  <div class="section" id="tab-panel">
+    <div class="section-label">Isi Panel</div>
+
+    <div class="panel-grid" style="display:grid; grid-template-columns:1fr 1.1fr; gap:16px; margin-bottom:20px; align-items:start;">
+      <!-- Blender panel mockup INTERACTIVE -->
+      <div class="panel-col-sim">
+        <div class="sim-label"><span class="dot-live"></span>JE · PANEL <span style="font-size:9px; color:var(--muted); margin-left:6px;">— interaktif</span></div>
+        <div class="bl-sidebar">
+          <div class="bl-inner">
+            <div class="bl-content">
+              <div class="bl-panel-block" style="border-top:none;">
+                <div class="bl-panel-head">
+                  <span style="color:var(--bl-text)">▼ Batch Collection Exporter</span>
+                  <span style="font-size:9px;color:var(--bl-muted)">⋮⋮⋮</span>
+                </div>
+                <div class="bl-panel-body">
+
+                  <!-- Export Settings -->
+                  <div class="bl-box ibl-section" id="ibl-export" style="margin-bottom:4px; cursor:pointer; transition:border-color .15s;" onclick="iblFocus('export')">
+                    <div style="font-size:10px; color:var(--bl-text); display:flex; align-items:center; gap:4px; margin-bottom:6px;">
+                      <span style="font-size:8px; color:var(--bl-muted);">▼</span> Export Settings
+                    </div>
+                    <div class="fmt-grid" id="ibl-fmt-grid">
+                      <div class="fmt-btn on" id="fmt-obj" onclick="event.stopPropagation(); iblToggleFmt('obj')"><div class="fmt-check" id="fmtc-obj">✓</div>.OBJ</div>
+                      <div class="fmt-btn" id="fmt-fbx" onclick="event.stopPropagation(); iblToggleFmt('fbx')"><div class="fmt-check" id="fmtc-fbx"></div>.FBX</div>
+                      <div class="fmt-btn" id="fmt-glb" onclick="event.stopPropagation(); iblToggleFmt('glb')"><div class="fmt-check" id="fmtc-glb"></div>.GLB</div>
+                      <div class="fmt-btn" id="fmt-blend" onclick="event.stopPropagation(); iblToggleFmt('blend')"><div class="fmt-check" id="fmtc-blend"></div>.BLEND</div>
+                    </div>
+                    <!-- Simplify -->
+                    <div id="ibl-simplify-row" onclick="event.stopPropagation(); iblToggleSimplify()" style="display:flex; align-items:center; gap:5px; background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:2px; padding:4px 7px; font-size:9px; color:var(--bl-muted); font-family:'Space Mono',monospace; cursor:pointer; transition:background .15s, color .15s;">
+                      <div id="ibl-simplify-check" style="width:10px; height:10px; border:1px solid var(--bl-border); border-radius:1px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:7px; transition:background .15s;"></div>
+                      <span id="ibl-simplify-label">Simplify Mode</span>
+                    </div>
+                    <!-- Include Lighting (muncul kalau .BLEND on) -->
+                    <div id="ibl-lighting-row" style="display:none; margin-top:4px; background:rgba(160,213,133,.07); border:1px solid rgba(160,213,133,.25); border-radius:2px; padding:4px 7px; font-size:9px; color:var(--bl-check); font-family:'Space Mono',monospace;">
+                      📦 Include Lighting (.blend)
+                    </div>
+                  </div>
+
+                  <!-- Converter -->
+                  <div class="bl-box ibl-section" id="ibl-converter" style="margin-bottom:4px; cursor:pointer; transition:border-color .15s;" onclick="iblFocus('converter')">
+                    <div style="font-size:10px; color:var(--bl-text); display:flex; align-items:center; gap:4px; margin-bottom:6px;">
+                      <span style="font-size:8px; color:var(--bl-muted);">▼</span> Converter
+                    </div>
+                    <div style="display:flex; gap:3px;">
+                      <div class="bl-btn ibl-btn-flash" id="ibl-selectpath" style="flex:1; margin-bottom:0; font-size:9px; cursor:pointer;" onclick="event.stopPropagation(); iblSelectPath()">↺ Select All Path</div>
+                      <div class="bl-btn ibl-btn-flash" id="ibl-converttomesh" style="flex:1; margin-bottom:0; font-size:9px; cursor:pointer;" onclick="event.stopPropagation(); iblConvertMesh()">⊞ Convert to Mesh</div>
+                    </div>
+                  </div>
+
+                  <!-- Collections to Export -->
+                  <div class="bl-box ibl-section" id="ibl-collections" style="margin-bottom:4px; cursor:pointer; transition:border-color .15s;" onclick="iblFocus('collections')">
+                    <div style="font-size:10px; color:var(--bl-text); display:flex; align-items:center; gap:4px; margin-bottom:5px;">
+                      <span style="font-size:8px; color:var(--bl-muted);">▼</span> Collections to Export
+                    </div>
+                    <div id="ibl-col-list" style="background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:2px; padding:5px 6px; margin-bottom:4px; min-height:24px;"></div>
+                    <div style="display:flex; gap:3px;">
+                      <div class="bl-btn" style="flex:1; margin-bottom:0; font-size:9px; cursor:pointer;" onclick="event.stopPropagation(); iblAddCollection()">+ Add</div>
+                      <div class="bl-btn" style="flex:1; margin-bottom:0; font-size:9px; cursor:pointer;" onclick="event.stopPropagation(); iblClearList()">🗑 Clear List</div>
+                    </div>
+                  </div>
+
+                  <!-- Output Path -->
+                  <div class="bl-box ibl-section" id="ibl-output" style="margin-bottom:4px; cursor:pointer; transition:border-color .15s;" onclick="iblFocus('output')">
+                    <div style="font-size:10px; color:var(--bl-text); display:flex; align-items:center; gap:4px; margin-bottom:4px;">
+                      <span style="font-size:8px; color:var(--bl-muted);">▼</span> Output Path
+                    </div>
+                    <div style="display:flex; gap:3px; align-items:center;">
+                      <div class="bl-field" style="color:var(--bl-muted); flex:1;" id="ibl-outpath">C:\...\exports\</div>
+                      <div style="background:var(--bl-panel); border:1px solid var(--bl-border); border-radius:2px; padding:3px 6px; font-size:10px; color:var(--bl-muted); cursor:pointer;" onclick="event.stopPropagation(); iblSetPath()">📁</div>
+                    </div>
+                  </div>
+
+                  <!-- Export Button -->
+                  <div class="bl-btn export-btn" id="ibl-export-btn" style="cursor:pointer; margin-bottom:0; transition:background .15s, color .15s;" onclick="iblDoExport()">📤 EXPORT</div>
+
+                </div>
+              </div>
+            </div>
+            <div class="bl-tab-col">
+              <button class="bl-tab-btn">Item</button>
+              <button class="bl-tab-btn">Tool</button>
+              <button class="bl-tab-btn">View</button>
+              <button class="bl-tab-btn">Shortcut</button>
+              <button class="bl-tab-btn active">JE</button>
+            </div>
+          </div>
+        </div>
+        <!-- toast notif -->
+        <div id="ibl-toast" style="margin-top:8px; display:none; font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.08em; padding:7px 12px; border-radius:3px; background:rgba(160,213,133,.12); border:1px solid rgba(160,213,133,.35); color:var(--accent);"></div>
+      </div>
+
+      <!-- Info Panel — auto highlight saat klik section -->
+      <div class="panel-col-info">
+        <div class="sim-label" style="margin-bottom:10px;"><span style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);">Info</span></div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:4px; overflow:hidden;">
+          <div style="padding:10px 16px 8px; border-bottom:1px solid var(--border); font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted);">Keterangan Bagian</div>
+
+          <div class="sp-acc ibl-info-item" id="info-export" style="transition:background .2s;">
+            <div class="sp-acc-head" onclick="spToggle('export-settings'); iblFocus('export')">
+              <span class="sp-acc-icon">⚙️</span>
+              <span class="sp-acc-title">Export Settings</span>
+              <span class="sp-acc-chevron" id="spchev-export-settings">▼</span>
+            </div>
+            <div class="sp-acc-body" id="sp-export-settings-body">Pilih format output — bisa centang lebih dari satu sekaligus (<code>.OBJ</code>, <code>.FBX</code>, <code>.GLB</code>, <code>.BLEND</code>). <strong>Simplify Mode</strong> men-set subdivision, particles, dan volume resolution ke 0 saat export — hasil file menjadi low-poly. Nonaktifkan jika ingin modifier seperti Subdivision Surface ter-apply penuh.</div>
+          </div>
+
+          <div class="sp-acc ibl-info-item" id="info-converter" style="transition:background .2s;">
+            <div class="sp-acc-head" onclick="spToggle('converter-info'); iblFocus('converter')">
+              <span class="sp-acc-icon">🔧</span>
+              <span class="sp-acc-title">Converter</span>
+              <span class="sp-acc-chevron" id="spchev-converter-info">▼</span>
+            </div>
+            <div class="sp-acc-body" id="sp-converter-info-body"><strong>Select All Path</strong> memilih semua objek bertipe <code>CURVE</code> di scene sekaligus. <strong>Convert to Mesh</strong> mengkonversi curve yang dipilih menjadi mesh — wajib dilakukan sebelum export agar objek path ikut terekspor.</div>
+          </div>
+
+          <div class="sp-acc ibl-info-item" id="info-collections" style="transition:background .2s;">
+            <div class="sp-acc-head" onclick="spToggle('collections-info'); iblFocus('collections')">
+              <span class="sp-acc-icon">📋</span>
+              <span class="sp-acc-title">Collections to Export</span>
+              <span class="sp-acc-chevron" id="spchev-collections-info">▼</span>
+            </div>
+            <div class="sp-acc-body" id="sp-collections-info-body">Daftar collection yang akan diekspor. Klik <strong>Add</strong> untuk menambah collection dari scene. Klik <code>−</code> per item untuk hapus satu, atau <strong>Clear List</strong> untuk hapus semua sekaligus.</div>
+          </div>
+
+          <div class="sp-acc ibl-info-item" id="info-output" style="border-bottom:none; transition:background .2s;">
+            <div class="sp-acc-head" onclick="spToggle('output-info'); iblFocus('output')">
+              <span class="sp-acc-icon">📂</span>
+              <span class="sp-acc-title">Output Path</span>
+              <span class="sp-acc-chevron" id="spchev-output-info">▼</span>
+            </div>
+            <div class="sp-acc-body" id="sp-output-info-body">Pilih folder tujuan export via file browser. Semua file hasil export disimpan langsung ke folder ini, dengan nama file mengikuti nama collection masing-masing.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Settings Detail -->
+    <div class="section-label">Export Settings — Detail</div>
+    <div class="grid2">
+      <div class="card" style="margin-bottom:0">
+        <h3 style="margin-bottom:8px">Multi-Format Sekaligus</h3>
+        <p>Centang beberapa format bersamaan. Tiap collection diekspor ke semua format aktif dalam satu klik — tersimpan sebagai file terpisah per format di folder output.</p>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <h3 style="margin-bottom:8px">Include Lighting (.BLEND only)</h3>
+        <p>Hanya muncul saat <code>.BLEND</code> aktif. Pilih collection lighting yang ikut disertakan di file <code>.blend</code> output — berguna untuk distribusi aset siap pakai.</p>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:20px;">Tips — Export .GLB</div>
+    <div style="background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:20px 24px; margin-bottom:12px;">
+      <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:16px;">
+        <span style="font-size:18px; flex-shrink:0;">💡</span>
+        <div>
+          <div style="font-size:.93rem; font-weight:600; margin-bottom:4px;">Warna putih di GLB Viewer?</div>
+          <p style="font-size:.83rem; color:var(--muted); line-height:1.7;">Saat objek tidak memiliki material, hasil <code>.GLB</code> akan tampil putih di viewer. Solusinya: samakan warna <strong>Viewport Display → Color</strong> dengan <strong>Base Color</strong> di Surface material.</p>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:start;">
+        <!-- Surface panel -->
+        <div>
+          <div style="font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:7px;">① Surface Material</div>
+          <div style="background:#1a1a1e; border:1px solid #0d0d0f; border-radius:3px; font-family:'Space Mono',monospace; overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:5px 8px; background:#2a2a2e; font-size:9px; color:#ccc; border-bottom:1px solid #111;">
+              <span>— Surface</span><span style="color:#555;">⋯</span>
+            </div>
+            <div style="padding:6px 8px;">
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Surface</span>
+                <div style="flex:1; background:#3a3a3e; border:1px solid #222; border-radius:2px; padding:3px 7px; display:flex; align-items:center; gap:5px; color:#ccc;">
+                  <span style="width:8px; height:8px; border-radius:50%; background:#6ec96e; flex-shrink:0; display:inline-block;"></span>Principled BSDF
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Base Color</span>
+                <div style="display:flex; align-items:center; gap:4px; flex:1;">
+                  <span style="width:10px; height:10px; border-radius:50%; background:#f5c842; flex-shrink:0; border:1px solid #333;"></span>
+                  <div style="flex:1; background:#5b9bd4; border:1px solid #222; border-radius:2px; padding:3px 7px; color:#1a1a1a; font-size:9px;">&#8203;</div>
+                </div>
+                <span style="color:#555; font-size:10px;">•</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Metallic</span>
+                <div style="flex:1; background:#2e2e32; border:1px solid #1a1a1e; border-radius:2px; padding:3px 7px; color:#ccc; display:flex; justify-content:space-between;"><span style="color:#555;">●</span><span>0.000</span></div>
+                <span style="color:#555; font-size:10px;">•</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Roughness</span>
+                <div style="flex:1; background:#2e2e32; border:1px solid #1a1a1e; border-radius:2px; padding:3px 7px; color:#ccc; display:flex; justify-content:space-between;"><span style="color:#555;">●</span><span>0.500</span></div>
+                <span style="color:#555; font-size:10px;">•</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:20px;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+            <div style="width:1px; height:18px; background:linear-gradient(to bottom, transparent, var(--accent));"></div>
+            <div style="width:28px; height:28px; border-radius:50%; background:rgba(160,213,133,.12); border:1px solid rgba(160,213,133,.4); display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:14px;">⇒</div>
+            <div style="width:1px; height:18px; background:linear-gradient(to top, transparent, var(--accent));"></div>
+          </div>
+        </div>
+
+        <!-- Viewport Display panel -->
+        <div>
+          <div style="font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:7px;">② Viewport Display</div>
+          <div style="background:#1a1a1e; border:1px solid rgba(160,213,133,.35); border-radius:3px; font-family:'Space Mono',monospace; overflow:hidden; box-shadow:0 0 0 1px rgba(160,213,133,.1);">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:5px 8px; background:#2a2a2e; font-size:9px; color:#ccc; border-bottom:1px solid #111;">
+              <span>— Viewport Display</span><span style="color:#555;">⋯</span>
+            </div>
+            <div style="padding:6px 8px;">
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Color</span>
+                <div style="flex:1; background:#5b9bd4; border:2px solid rgba(160,213,133,.5); border-radius:2px; padding:3px 7px; color:#1a1a1a; font-size:9px; position:relative;">&#8203;
+                  <span style="position:absolute; right:-18px; top:50%; transform:translateY(-50%); color:#555; font-size:10px;">•</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Metallic</span>
+                <div style="flex:1; background:#2e2e32; border:1px solid #1a1a1e; border-radius:2px; padding:3px 7px; color:#ccc; display:flex; justify-content:space-between;"><span></span><span>0.000</span></div>
+                <span style="color:#555; font-size:10px;">•</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">Roughness</span>
+                <div style="flex:1; background:#2e2e32; border:1px solid #1a1a1e; border-radius:2px; padding:3px 7px; color:#ccc; display:flex; justify-content:space-between;"><span></span><span>0.400</span></div>
+                <span style="color:#555; font-size:10px;">•</span>
+              </div>
+              <!-- Spacer baris kosong agar tinggi sama dengan Surface panel -->
+              <div style="display:flex; align-items:center; gap:6px; padding:3px 0; font-size:9px; visibility:hidden;">
+                <span style="color:#888; width:62px; flex-shrink:0; text-align:right;">——</span>
+                <div style="flex:1; background:#2e2e32; border:1px solid #1a1a1e; border-radius:2px; padding:3px 7px; color:#ccc;">&#8203;</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; background:rgba(160,213,133,.06); border:1px solid rgba(160,213,133,.2); border-radius:3px; padding:10px 14px; font-size:.8rem; color:var(--muted); line-height:1.7;">
+        <span style="color:var(--accent); font-family:'Space Mono',monospace; font-size:9px; font-weight:700; letter-spacing:.08em;">CARA :</span>&nbsp; Buka <strong style="color:var(--text);">Properties → Material → Viewport Display</strong>, lalu set <strong style="color:var(--text);">Color</strong> sama dengan Base Color di Surface. Warna ini yang dibaca saat export ke <code>.GLB</code>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: EXPORT FLOW ══ -->
+  <div class="section" id="tab-flow">
+    <div class="section-label">Logika Export per Collection</div>
+
+    <div class="flow-wrap">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <div class="flow-label" style="margin-bottom:0;">Contoh: Export List = [CHICKEN, COW, CAT, DOG]</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <span style="font-family:'Space Mono',monospace; font-size:9px; background:rgba(160,213,133,.14); border:1px solid rgba(160,213,133,.5); color:var(--accent); padding:3px 8px; border-radius:2px; letter-spacing:.08em;">✓ .OBJ</span>
+          <span style="font-family:'Space Mono',monospace; font-size:9px; background:rgba(160,213,133,.14); border:1px solid rgba(160,213,133,.5); color:var(--accent); padding:3px 8px; border-radius:2px; letter-spacing:.08em;">✓ .FBX</span>
+          <span style="font-family:'Space Mono',monospace; font-size:9px; background:rgba(255,255,255,.04); border:1px solid var(--border); color:var(--muted); padding:3px 8px; border-radius:2px; letter-spacing:.08em;">✗ .GLB</span>
+          <span style="font-family:'Space Mono',monospace; font-size:9px; background:rgba(255,255,255,.04); border:1px solid var(--border); color:var(--muted); padding:3px 8px; border-radius:2px; letter-spacing:.08em;">✗ .BLEND</span>
+        </div>
+      </div>
+
+      <div class="flow-row" style="margin-bottom:14px; align-items:center;">
+        <div style="background:rgba(160,213,133,.1); border:1.5px solid var(--accent); border-radius:4px; padding:12px 14px; font-family:'Space Mono',monospace; font-size:11px; color:var(--accent); text-align:center; min-width:110px; flex:1;">
+          <div style="font-weight:700; letter-spacing:.06em;">CHICKEN</div>
+          <div style="font-size:9px; margin-top:4px; opacity:.8;">EXPORTING</div>
+          <div style="display:flex; gap:4px; justify-content:center; margin-top:7px;">
+            <span style="font-size:8px; background:rgba(160,213,133,.2); border:1px solid rgba(160,213,133,.5); color:var(--accent); padding:2px 5px; border-radius:2px;">.OBJ</span>
+            <span style="font-size:8px; background:rgba(160,213,133,.2); border:1px solid rgba(160,213,133,.5); color:var(--accent); padding:2px 5px; border-radius:2px;">.FBX</span>
+          </div>
+        </div>
+        <div class="flow-arrow accent">→</div>
+        <div style="background:rgba(0,0,0,.25); border:1px solid #2e2e2e; border-radius:4px; padding:12px 14px; font-family:'Space Mono',monospace; font-size:11px; color:#555; text-align:center; min-width:110px; flex:1;">
+          <div style="font-weight:700; letter-spacing:.06em;">COW</div>
+          <div style="font-size:9px; margin-top:4px;">WAITING</div>
+          <div style="display:flex; gap:4px; justify-content:center; margin-top:7px;">
+            <span style="font-size:8px; background:rgba(255,255,255,.04); border:1px solid #333; color:#444; padding:2px 5px; border-radius:2px;">.OBJ</span>
+            <span style="font-size:8px; background:rgba(255,255,255,.04); border:1px solid #333; color:#444; padding:2px 5px; border-radius:2px;">.FBX</span>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div style="background:rgba(0,0,0,.2); border:1px solid #292929; border-radius:4px; padding:12px 14px; font-family:'Space Mono',monospace; font-size:11px; color:#444; text-align:center; min-width:110px; flex:1; opacity:.7;">
+          <div style="font-weight:700; letter-spacing:.06em;">CAT</div>
+          <div style="font-size:9px; margin-top:4px;">WAITING</div>
+          <div style="display:flex; gap:4px; justify-content:center; margin-top:7px;">
+            <span style="font-size:8px; background:rgba(255,255,255,.03); border:1px solid #2a2a2a; color:#3a3a3a; padding:2px 5px; border-radius:2px;">.OBJ</span>
+            <span style="font-size:8px; background:rgba(255,255,255,.03); border:1px solid #2a2a2a; color:#3a3a3a; padding:2px 5px; border-radius:2px;">.FBX</span>
+          </div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div style="background:rgba(0,0,0,.15); border:1px solid #252525; border-radius:4px; padding:12px 14px; font-family:'Space Mono',monospace; font-size:11px; color:#3a3a3a; text-align:center; min-width:110px; flex:1; opacity:.5;">
+          <div style="font-weight:700; letter-spacing:.06em;">DOG</div>
+          <div style="font-size:9px; margin-top:4px;">WAITING</div>
+          <div style="display:flex; gap:4px; justify-content:center; margin-top:7px;">
+            <span style="font-size:8px; background:rgba(255,255,255,.02); border:1px solid #252525; color:#303030; padding:2px 5px; border-radius:2px;">.OBJ</span>
+            <span style="font-size:8px; background:rgba(255,255,255,.02); border:1px solid #252525; color:#303030; padding:2px 5px; border-radius:2px;">.FBX</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div style="background:rgba(160,213,133,.08); border:1px solid rgba(160,213,133,.3); border-radius:4px; padding:12px 14px;">
+          <div style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--accent); letter-spacing:.1em; margin-bottom:6px;">▶ EXPORTING</div>
+          <div style="font-size:.8rem; color:var(--muted); line-height:1.6;">Collection aktif diisolasi dan diekspor ke semua format yang dipilih. Output: <code>CHICKEN.obj</code> + <code>CHICKEN.fbx</code></div>
+        </div>
+        <div style="background:rgba(0,0,0,.2); border:1px solid #2a2a2a; border-radius:4px; padding:12px 14px;">
+          <div style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:#444; letter-spacing:.1em; margin-bottom:6px;">⏸ WAITING</div>
+          <div style="font-size:.8rem; color:#555; line-height:1.6;">Collection berikutnya menunggu giliran. Urutan mengikuti posisi di list.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Output File Structure</div>
+    <div class="card">
+      <p style="margin-bottom:12px;">Output disimpan langsung di output path. Nama file = nama collection, ekstensi sesuai format yang dipilih. Jika beberapa format aktif, tiap collection menghasilkan beberapa file.</p>
+      <div class="output-tree">
+        <span class="folder">📁 exports/</span> <span style="color:var(--muted); font-size:10px;">(output path)</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">CHICKEN.obj</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">CHICKEN.fbx</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">COW.obj</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">COW.fbx</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">CAT.obj</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">CAT.fbx</span><br>
+        <span style="padding-left:16px">├─ </span><span class="file">DOG.obj</span><br>
+        <span style="padding-left:16px">└─ </span><span class="file">DOG.fbx</span>
+      </div>
+    </div>
+
+    <div class="section-label">Converter — Cara Kerja</div>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+
+      <div style="display:flex; align-items:stretch; gap:0;">
+        <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0; width:36px;">
+          <div style="width:28px; height:28px; border-radius:50%; background:rgba(255,169,90,.15); border:1px solid rgba(255,169,90,.4); display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--orange);">1</div>
+          <div style="width:1px; flex:1; background:var(--border); margin-top:4px;"></div>
+        </div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:14px 18px; flex:1; margin-left:12px;">
+          <div style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--orange); letter-spacing:.1em; margin-bottom:6px;">SELECT ALL PATH</div>
+          <p style="font-size:.83rem; color:var(--muted); line-height:1.65; margin-bottom:12px;">Memilih semua objek bertipe <code>CURVE</code> di scene sekaligus. Cocok sebelum convert massal.</p>
+          <div style="background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:3px; padding:8px 10px; display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:6px; background:var(--bl-panel); border:1px solid var(--bl-border); padding:6px 14px; border-radius:2px; font-size:10px; color:var(--bl-text); font-family:'Space Mono',monospace; flex:1;">🔍 Select All Path</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:stretch; gap:0;">
+        <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0; width:36px;">
+          <div style="width:28px; height:28px; border-radius:50%; background:rgba(160,213,133,.15); border:1px solid rgba(160,213,133,.4); display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--accent);">2</div>
+        </div>
+        <div style="background:rgba(160,213,133,.06); border:1px solid rgba(160,213,133,.25); border-radius:4px; padding:14px 18px; flex:1; margin-left:12px;">
+          <div style="font-family:'Space Mono',monospace; font-size:10px; font-weight:700; color:var(--accent); letter-spacing:.1em; margin-bottom:6px;">CONVERT TO MESH</div>
+          <p style="font-size:.83rem; color:var(--muted); line-height:1.65; margin-bottom:12px;">Mengkonversi semua curve yang dipilih menjadi mesh. Setelah convert, objek siap diekspor ke semua format.</p>
+          <div style="background:var(--bl-bg); border:1px solid var(--bl-border); border-radius:3px; padding:8px 10px; display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:6px; background:rgba(160,213,133,.18); border:1px solid rgba(160,213,133,.4); padding:6px 14px; border-radius:2px; font-size:10px; color:var(--accent); font-family:'Space Mono',monospace; font-weight:700; flex:1;">⟳ Convert to Mesh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: SHORTCUT ══ -->
+  <div class="section" id="tab-shortcut">
+    <div class="section-label">Keyboard Shortcuts</div>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table class="shortcut-table">
+        <tr>
+          <td><kbd>N</kbd></td>
+          <td>Toggle N-Panel. Tab <strong>JE</strong> berisi panel Batch Collection Exporter.</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ TAB: ADDON STRUCTURE ══ -->
+  <div class="section" id="tab-structure">
+    <div class="section-label">ZIP File Structure</div>
+
+    <div class="card" style="margin-bottom:20px">
+      <p>JE Add-on didistribusikan dalam satu file <code>.zip</code>. Di dalamnya terdapat beberapa <strong>modul fitur</strong> yang masing-masing berdiri sendiri. Batch Collection Exporter adalah salah satu modul di dalam ZIP tersebut. Klik item di tree untuk detail.</p>
+    </div>
+
+    <div class="tree-wrap">
+      <div class="tree-header">📦 <span>JE.zip</span> &nbsp;— klik item untuk detail</div>
+      <div class="tree">
+        <div class="tree-item clickable" onclick="selectFile(this,'je-addon')">
+          <div class="tree-icon">📦</div>
+          <span class="tree-name zip">JE.zip</span>
+          <span class="tree-badge badge-main">ROOT</span>
+        </div>
+        <div class="tree-item clickable" onclick="selectFile(this,'je-folder')">
+          <div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">JE/</span>
+          <span class="tree-badge badge-module">PACKAGE</span>
+        </div>
+        <div class="tree-item clickable" onclick="selectFile(this,'init')">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">🐍</div>
+          <span class="tree-name init">__init__.py</span>
+          <span class="tree-badge badge-module">ENTRY POINT</span>
+        </div>
+        <div class="tree-item" style="opacity:.45">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">light_mask/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item" style="opacity:.45">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">light_trinity/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item" style="opacity:.45">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">custom_light_presets/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item" style="opacity:.45">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">holdout_batch_renderer/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item clickable" onclick="selectFile(this,'export-folder')">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">export_batch_collection/</span>
+          <span class="tree-badge badge-focus">MODULE ← INI</span>
+        </div>
+        <div class="tree-item clickable" onclick="selectFile(this,'export-py')">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">└─</div>
+          <div class="tree-icon">🐍</div>
+          <span class="tree-name py">export_batch_collection.py</span>
+          <span class="tree-badge badge-focus">MAIN SCRIPT</span>
+        </div>
+        <div class="tree-item" style="opacity:.22">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">avatar_portrait_kit/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item" style="opacity:.13">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">├─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">variant_randomizer/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+        <div class="tree-item" style="opacity:.07">
+          <div class="tree-indent"></div><div class="tree-indent"></div><div class="tree-connector">└─</div>
+          <div class="tree-icon">📁</div>
+          <span class="tree-name folder">mesh_kit_tools/</span>
+          <span class="tree-badge badge-module">MODULE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="file-detail-card" id="file-detail">
+      <div class="file-detail-label"><span id="fd-label">—</span></div>
+      <h3 id="fd-title">—</h3>
+      <p id="fd-desc">—</p>
+    </div>
+
+    <div class="card" style="margin-top:4px">
+      <div class="feat-icon">✳️</div>
+      <h3 style="margin-bottom:6px; margin-top:8px">Modular by Design</h3>
+      <p>Tiap fitur dikemas dalam subfolder sendiri. Panel bisa ditampilkan/disembunyikan via <strong>Panel Visibility</strong> tanpa uninstall modul lain.</p>
+    </div>
+  </div>
+
+  <!-- ══ TAB: TUTORIAL ══ -->
+  <div class="section" id="tab-videos">
+    <div class="vt-wrap">
+      <div class="vt-grid-bg"></div>
+      <div class="vt-glow"></div>
+      <div class="vt-content">
+        <div class="vt-eyebrow">Tutorial</div>
+        <div class="vt-big" data-text="COMING">COMING</div>
+        <div class="vt-big" data-text="SOON"><span>SOON</span></div>
+        <p class="vt-sub">Sedang dalam produksi<span class="vt-cursor"></span></p>
+        <div class="vt-cards">
+          <div class="vt-card"><div class="vt-thumb"><div class="vt-play">▶</div></div><div class="vt-card-body"><div class="vt-card-bar"></div><div class="vt-card-bar2"></div></div></div>
+          <div class="vt-card"><div class="vt-thumb"><div class="vt-play">▶</div></div><div class="vt-card-body"><div class="vt-card-bar"></div><div class="vt-card-bar2"></div></div></div>
+          <div class="vt-card"><div class="vt-thumb"><div class="vt-play">▶</div></div><div class="vt-card-body"><div class="vt-card-bar"></div><div class="vt-card-bar2"></div></div></div>
+        </div>
+        <div class="vt-badge">// Segera Hadir</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: FAQ ══ -->
+  <div class="section" id="tab-faq">
+    <div class="section-label">Pertanyaan Umum</div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Bisa export beberapa format sekaligus?<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Ya — centang semua format yang diinginkan di Export Settings. Addon akan mengeksport tiap collection ke semua format yang aktif dalam satu kali klik EXPORT.</div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Include Lighting tidak muncul di panel<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Section <strong>Include Lighting (.blend)</strong> hanya muncul jika format <code>.BLEND</code> dicentang di Export Settings. Aktifkan <code>.BLEND</code> terlebih dahulu, lalu section akan muncul otomatis.</div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Apakah collection lain ikut terekspor?<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Tidak. Addon hanya mengeksport collection yang ada di list. Tiap collection diisolasi sebelum diekspor — collection lain tidak ikut masuk ke file output.</div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Apakah objek Curve harus diconvert sebelum export?<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Convert to Mesh dilakukan sebelum proses export dimulai. Jika kamu tidak melakukan convert, objek bertipe <code>CURVE</code> tidak akan ikut terekspor — hanya mesh yang diproses. Gunakan <strong>Select All Path</strong> lalu <strong>Convert to Mesh</strong> terlebih dahulu agar semua objek path ikut tersimpan di file output.</div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Simplify Mode mempengaruhi hasil export?<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Ya, Simplify Mode mempengaruhi langsung hasil export. Saat aktif, scene berjalan lebih ringan karena subdivision, child particles, dan volume resolution di-set ke 0 — dan hasil export pun menjadi low-poly. Saat dinonaktifkan, modifier seperti Subdivision Surface tetap ter-apply saat export, sehingga hasil file seperti <code>.OBJ</code> bisa memiliki vertex yang jauh lebih banyak. Aktifkan Simplify jika ingin hasil export yang lebih ringan, nonaktifkan jika ingin hasil final dengan detail penuh.</div>
+    </div>
+
+    <div class="accordion">
+      <button class="accordion-btn" onclick="toggleAcc(this)">Kompatibilitas modul untuk versi Blender berapa?<span class="accordion-chevron">▼</span></button>
+      <div class="accordion-body">Modul ini kompatibel dengan <strong>Blender 4.3 hingga 5.0+</strong>. Dikembangkan dan diuji pada versi tersebut untuk memastikan stabilitas fitur, termasuk multi-format export, UIList collection, converter curve ke mesh, dan simplify mode. Versi di bawah 4.3 tidak dijamin kompatibel karena perbedaan API internal Blender.</div>
+    </div>
+  </div>
+
+  <footer>
+    <span><span class="dot-f"></span>JE · BATCH COLLECTION EXPORTER MODULE</span>
+    <span>export_batch_collection.py</span>
+  </footer>
+</div>
+
+<script>
+/* ── TABS ── */
+function switchTab(id, btn){
+  document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+  var target = document.getElementById('tab-' + id);
+  if(target) target.classList.add('active');
+  btn.classList.add('active');
+}
+(function(){
+  function init(){
+    document.querySelectorAll('.nav-btn').forEach(function(btn){
+      btn.addEventListener('pointerup', function(e){
+        e.preventDefault();
+        switchTab(btn.dataset.tab, btn);
+      });
+    });
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else { init(); }
+})();
+
+/* ── ACCORDION ── */
+function toggleAcc(el){
+  const acc = el.closest('.accordion');
+  acc.classList.toggle('open');
+}
+
+/* ── THEME ── */
+function setTheme(mode) {
+  document.body.classList.toggle('light-mode', mode === 'light');
+  document.getElementById('theme-dark').classList.toggle('active', mode === 'dark');
+  document.getElementById('theme-light').classList.toggle('active', mode === 'light');
+}
+
+/* ── STATUS PANEL ACCORDION ── */
+function spToggle(key) {
+  const el = document.getElementById('sp-' + key);
+  if (!el) return;
+  el.classList.toggle('open');
+}
+
+/* ── INTERACTIVE PANEL ── */
+(function(){
+  var COLLECTIONS_POOL = ['CHICKEN','COW','CAT','DOG','HORSE','WOLF','EAGLE','TIGER','BEAR','RABBIT'];
+  var iblState = {
+    formats: {obj:true, fbx:false, glb:false, blend:false},
+    simplify: false,
+    collections: ['CHICKEN','COW','CAT','DOG'],
+    selectedCol: 0,
+    outputSet: false
+  };
+
+  function iblRenderCollections(){
+    var list = document.getElementById('ibl-col-list');
+    if(!list) return;
+    if(iblState.collections.length === 0){
+      list.innerHTML = '<div style="font-size:9px; color:var(--bl-muted); padding:2px 4px; font-family:\'Space Mono\',monospace; text-align:center; opacity:.6;">— empty —</div>';
+      return;
+    }
+    list.innerHTML = iblState.collections.map(function(name, i){
+      var isFirst = i === iblState.selectedCol;
+      return '<div style="display:flex; align-items:center; gap:5px; font-size:9px; color:var(--bl-text);' +
+        (isFirst ? ' background:rgba(160,213,133,.1); border-radius:1px;' : '') +
+        ' padding:2px 4px; margin-bottom:' + (i < iblState.collections.length-1 ? '2' : '0') + 'px; cursor:pointer;" onclick="iblSelectCol(' + i + ')">' +
+        '<span>📁</span><span style="flex:1;' + (isFirst ? ' color:var(--bl-highlight);' : '') + '">' + name + '</span>' +
+        '<span style="color:var(--accent); font-size:10px; cursor:pointer;" onclick="event.stopPropagation(); iblRemoveCol(' + i + ')">−</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  window.iblSelectCol = function(i){
+    iblState.selectedCol = i;
+    iblRenderCollections();
+  };
+
+  window.iblRemoveCol = function(i){
+    iblState.collections.splice(i, 1);
+    if(iblState.selectedCol >= iblState.collections.length) iblState.selectedCol = Math.max(0, iblState.collections.length-1);
+    iblRenderCollections();
+    iblToast('Collection dihapus dari list.');
+  };
+
+  window.iblAddCollection = function(){
+    var available = COLLECTIONS_POOL.filter(function(n){ return iblState.collections.indexOf(n) === -1; });
+    if(available.length === 0){ iblToast('Semua collection sudah ada di list.'); return; }
+    var next = available[0];
+    iblState.collections.push(next);
+    iblState.selectedCol = iblState.collections.length - 1;
+    iblRenderCollections();
+    iblFocus('collections');
+    iblToast('✓ ' + next + ' ditambahkan ke list.');
+  };
+
+  window.iblClearList = function(){
+    if(iblState.collections.length === 0){ iblToast('List sudah kosong.'); return; }
+    iblState.collections = [];
+    iblState.selectedCol = 0;
+    iblRenderCollections();
+    iblFocus('collections');
+    iblToast('List dikosongkan.');
+  };
+
+  window.iblToggleFmt = function(fmt){
+    iblState.formats[fmt] = !iblState.formats[fmt];
+    var btn = document.getElementById('fmt-' + fmt);
+    var chk = document.getElementById('fmtc-' + fmt);
+    if(!btn || !chk) return;
+    if(iblState.formats[fmt]){
+      btn.classList.add('on'); chk.textContent = '✓';
+    } else {
+      btn.classList.remove('on'); chk.textContent = '';
+    }
+    // toggle Include Lighting row
+    var lr = document.getElementById('ibl-lighting-row');
+    if(lr) lr.style.display = iblState.formats.blend ? 'block' : 'none';
+    iblFocus('export');
+    iblToast((iblState.formats[fmt] ? '✓ ' : '✗ ') + '.' + fmt.toUpperCase() + (iblState.formats[fmt] ? ' diaktifkan.' : ' dinonaktifkan.'));
+  };
+
+  window.iblToggleSimplify = function(){
+    iblState.simplify = !iblState.simplify;
+    var row = document.getElementById('ibl-simplify-row');
+    var chk = document.getElementById('ibl-simplify-check');
+    var lbl = document.getElementById('ibl-simplify-label');
+    if(iblState.simplify){
+      row.style.background = 'rgba(160,213,133,.1)';
+      row.style.borderColor = 'rgba(160,213,133,.35)';
+      row.style.color = 'var(--bl-check)';
+      chk.style.background = 'var(--bl-check)'; chk.style.borderColor = 'var(--bl-check)'; chk.textContent = '✓';
+      iblToast('Simplify Mode ON — hasil export low-poly.');
+    } else {
+      row.style.background = 'var(--bl-bg)';
+      row.style.borderColor = 'var(--bl-border)';
+      row.style.color = 'var(--bl-muted)';
+      chk.style.background = ''; chk.style.borderColor = 'var(--bl-border)'; chk.textContent = '';
+      iblToast('Simplify Mode OFF — modifier ter-apply penuh.');
+    }
+    iblFocus('export');
+  };
+
+  window.iblSelectPath = function(){
+    iblToast('↺ Select All Path — semua CURVE di scene dipilih.');
+    var btn = document.getElementById('ibl-selectpath');
+    if(btn){ btn.style.background = 'rgba(160,213,133,.18)'; btn.style.color = 'var(--bl-check)'; setTimeout(function(){ btn.style.background = ''; btn.style.color = ''; }, 600); }
+    iblFocus('converter');
+  };
+
+  window.iblConvertMesh = function(){
+    iblToast('⊞ Convert to Mesh — CURVE dikonversi jadi mesh.');
+    var btn = document.getElementById('ibl-converttomesh');
+    if(btn){ btn.style.background = 'rgba(160,213,133,.18)'; btn.style.color = 'var(--bl-check)'; setTimeout(function(){ btn.style.background = ''; btn.style.color = ''; }, 600); }
+    iblFocus('converter');
+  };
+
+  window.iblSetPath = function(){
+    iblState.outputSet = true;
+    var p = document.getElementById('ibl-outpath');
+    if(p){ p.style.color = 'var(--bl-text)'; p.textContent = 'C:\\Users\\JE\\exports\\'; }
+    iblToast('📁 Output path diset: C:\\Users\\JE\\exports\\');
+    iblFocus('output');
+  };
+
+  window.iblDoExport = function(){
+    var fmts = Object.keys(iblState.formats).filter(function(f){ return iblState.formats[f]; });
+    if(fmts.length === 0){ iblToast('⚠ Pilih minimal satu format terlebih dahulu!'); return; }
+    if(iblState.collections.length === 0){ iblToast('⚠ Tambahkan collection ke list terlebih dahulu!'); return; }
+
+    var btn = document.getElementById('ibl-export-btn');
+    if(btn){ btn.style.pointerEvents='none'; btn.style.opacity='.5'; btn.textContent = '⏳ EXPORTING...'; }
+
+    // Buat overlay progress di bawah export button
+    var existing = document.getElementById('ibl-progress-wrap');
+    if(existing) existing.remove();
+
+    var pw = document.createElement('div');
+    pw.id = 'ibl-progress-wrap';
+    pw.style.cssText = 'margin-top:8px; background:#0d0d0f; border:1px solid #2a2a2a; border-radius:3px; overflow:hidden; font-family:\'Space Mono\',monospace;';
+
+    // header
+    var ph = document.createElement('div');
+    ph.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:6px 10px; background:#1a1a1e; border-bottom:1px solid #111; font-size:9px; color:#888; letter-spacing:.1em;';
+    ph.innerHTML = '<span><span id="ibl-prog-status" style="color:#A0D585;">▶ EXPORTING</span></span><span id="ibl-prog-counter" style="color:#555;">0 / ' + iblState.collections.length + '</span>';
+    pw.appendChild(ph);
+
+    // overall bar
+    var ob = document.createElement('div');
+    ob.style.cssText = 'height:2px; background:#1a1a1e;';
+    var obFill = document.createElement('div');
+    obFill.id = 'ibl-prog-overall';
+    obFill.style.cssText = 'height:100%; width:0%; background:#A0D585; transition:width .4s ease;';
+    ob.appendChild(obFill);
+    pw.appendChild(ob);
+
+    // rows container
+    var rows = document.createElement('div');
+    rows.id = 'ibl-prog-rows';
+    rows.style.cssText = 'padding:6px 8px; display:flex; flex-direction:column; gap:4px;';
+    pw.appendChild(rows);
+
+    // insert setelah export button
+    var exportBtn = document.getElementById('ibl-export-btn');
+    exportBtn.parentNode.insertBefore(pw, exportBtn.nextSibling);
+
+    var cols = iblState.collections.slice();
+    var totalFiles = cols.length * fmts.length;
+    var doneCount = 0;
+
+    function runCol(idx){
+      if(idx >= cols.length){
+        // semua selesai
+        var ps = document.getElementById('ibl-prog-status');
+        var pc = document.getElementById('ibl-prog-counter');
+        if(ps){ ps.style.color='#A0D585'; ps.textContent='✓ DONE'; }
+        if(pc){ pc.textContent = cols.length + ' / ' + cols.length; }
+        if(btn){ btn.style.pointerEvents=''; btn.style.opacity=''; btn.style.background='rgba(160,213,133,.15)'; btn.style.color='var(--bl-check)'; btn.textContent='✓ EXPORTED'; }
+        iblToast('✓ ' + totalFiles + ' file berhasil diekspor ke output path.');
+        setTimeout(function(){
+          if(btn){ btn.style.background=''; btn.style.color=''; btn.textContent='📤 EXPORT'; }
+        }, 3000);
+        return;
+      }
+
+      var col = cols[idx];
+      var pc2 = document.getElementById('ibl-prog-counter');
+      if(pc2) pc2.textContent = idx + ' / ' + cols.length;
+
+      // buat row untuk collection ini
+      var row = document.createElement('div');
+      row.style.cssText = 'background:#111114; border:1px solid #1e1e22; border-radius:2px; padding:5px 8px;';
+
+      // nama + status
+      var rowHead = document.createElement('div');
+      rowHead.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;';
+      rowHead.innerHTML = '<span style="font-size:9px; color:#ccc; letter-spacing:.06em;">📁 ' + col + '</span>' +
+        '<span id="ibl-rs-' + idx + '" style="font-size:8px; color:#FFA95A; letter-spacing:.1em;">ISOLATING...</span>';
+      row.appendChild(rowHead);
+
+      // progress bar per collection
+      var rb = document.createElement('div');
+      rb.style.cssText = 'height:3px; background:#1e1e22; border-radius:2px; overflow:hidden; margin-bottom:5px;';
+      var rbFill = document.createElement('div');
+      rbFill.id = 'ibl-rf-' + idx;
+      rbFill.style.cssText = 'height:100%; width:0%; background:#A0D585; transition:width .3s ease; border-radius:2px;';
+      rb.appendChild(rbFill);
+      row.appendChild(rb);
+
+      // format badges
+      var badges = document.createElement('div');
+      badges.style.cssText = 'display:flex; gap:3px; flex-wrap:wrap;';
+      fmts.forEach(function(f, fi){
+        var b = document.createElement('span');
+        b.id = 'ibl-badge-' + idx + '-' + fi;
+        b.style.cssText = 'font-size:7px; padding:2px 5px; border-radius:2px; background:#1a1a1e; border:1px solid #2a2a2a; color:#444; letter-spacing:.08em; transition:all .2s;';
+        b.textContent = '.' + f.toUpperCase();
+        badges.appendChild(b);
+      });
+      row.appendChild(badges);
+      rows.appendChild(row);
+
+      // scroll into view
+      row.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+      // animasi: isolate → per format → done
+      var delay = 200;
+      setTimeout(function(){
+        var rs = document.getElementById('ibl-rs-' + idx);
+        if(rs){ rs.style.color='#A0D585'; rs.textContent='EXPORTING'; }
+      }, delay);
+
+      fmts.forEach(function(f, fi){
+        delay += 280;
+        setTimeout(function(){
+          var fill = document.getElementById('ibl-rf-' + idx);
+          var pct = ((fi+1)/fmts.length * 100);
+          if(fill) fill.style.width = pct + '%';
+          var badge = document.getElementById('ibl-badge-' + idx + '-' + fi);
+          if(badge){
+            badge.style.background='rgba(160,213,133,.15)';
+            badge.style.borderColor='rgba(160,213,133,.4)';
+            badge.style.color='#A0D585';
+          }
+          doneCount++;
+          var overall = document.getElementById('ibl-prog-overall');
+          if(overall) overall.style.width = (doneCount/totalFiles*100) + '%';
+        }, delay);
+      });
+
+      delay += 280;
+      setTimeout(function(){
+        var rs = document.getElementById('ibl-rs-' + idx);
+        if(rs){ rs.style.color='#A0D585'; rs.textContent='✓ DONE'; }
+        var fill = document.getElementById('ibl-rf-' + idx);
+        if(fill) fill.style.background='#A0D585';
+        runCol(idx + 1);
+      }, delay);
+    }
+
+    runCol(0);
+  };
+
+  window.iblFocus = function(section){
+    // highlight section panel
+    document.querySelectorAll('.ibl-section').forEach(function(el){
+      el.style.borderColor = '';
+    });
+    var target = document.getElementById('ibl-' + section);
+    if(target) target.style.borderColor = 'rgba(160,213,133,.5)';
+
+    // open info accordion
+    var infoMap = {export:'export-settings', converter:'converter-info', collections:'collections-info', output:'output-info'};
+    var infoKey = infoMap[section];
+    if(!infoKey) return;
+    document.querySelectorAll('.ibl-info-item').forEach(function(el){ el.classList.remove('open'); });
+    var infoEl = document.getElementById('info-' + section);
+    if(infoEl) infoEl.classList.add('open');
+  };
+
+  var toastTimer;
+  window.iblToast = function(msg){
+    var t = document.getElementById('ibl-toast');
+    if(!t) return;
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 3000);
+  };
+
+  // spToggle override untuk info panel baru
+  var origSpToggle = window.spToggle;
+  window.spToggle = function(key){
+    // coba new info ids dulu
+    var newIds = ['export-settings','converter-info','collections-info','output-info'];
+    if(newIds.indexOf(key) !== -1){
+      var body = document.getElementById('sp-' + key + '-body');
+      var chev = document.getElementById('spchev-' + key);
+      if(!body) return;
+      var acc = body.closest('.sp-acc');
+      if(!acc) return;
+      acc.classList.toggle('open');
+      return;
+    }
+    if(origSpToggle) origSpToggle(key);
+  };
+
+  // init
+  document.addEventListener('DOMContentLoaded', function(){
+    iblRenderCollections();
+  });
+  if(document.readyState !== 'loading') iblRenderCollections();
+})();
+
+const FD = {
+  'je-addon':      {label:'Archive · ZIP',          title:'JE.zip',                        desc:'File distribusi utama. Install langsung ke Blender via Edit → Preferences → Add-ons → Install. Berisi seluruh package JE beserta semua modulnya.'},
+  'je-folder':     {label:'Python Package',          title:'JE/',                           desc:'Root package addon. Harus ada __init__.py agar Blender mengenalinya. Semua modul fitur diletakkan sebagai subfolder di sini.'},
+  'init':          {label:'Entry Point · Python',    title:'__init__.py',                   desc:'Dijalankan pertama kali saat addon diaktifkan. Bertugas meregistrasi semua modul, mendefinisikan bl_info, dan mengelola register/unregister global.'},
+  'export-folder': {label:'Feature Module · Export', title:'export_batch_collection/',      desc:'Folder modul Batch Collection Exporter. Berisi script Python yang mengelola seluruh logika export: UIList collection, multi-format export (OBJ/FBX/GLB/BLEND), converter curve ke mesh, simplify mode, dan output path.'},
+  'export-py':     {label:'Main Script · Python',    title:'export_batch_collection.py',    desc:'Script utama modul. Berisi operator export, logika isolasi collection, export multi-format via bpy.ops, Converter (Select All Path + Convert to Mesh), Simplify Mode toggle, Include Lighting untuk .blend, dan UIList collection management.'},
+};
+let selEl = null;
+function selectFile(el, key) {
+  if (selEl) selEl.classList.remove('selected');
+  el.classList.add('selected'); selEl = el;
+  const d = FD[key]; if (!d) return;
+  const card = document.getElementById('file-detail');
+  document.getElementById('fd-label').textContent = d.label;
+  document.getElementById('fd-title').textContent = d.title;
+  document.getElementById('fd-desc').textContent  = d.desc;
+  card.style.display = 'block';
+  card.style.animation = 'none';
+  requestAnimationFrame(function() { card.style.animation = 'fadeUp .25s ease'; });
+}
+</script>
+</body>
+</html>
